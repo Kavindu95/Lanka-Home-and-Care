@@ -8,10 +8,19 @@ import {
   HeartPulse,
   Home,
   Info,
+  MapPin,
 } from 'lucide-react';
 import { Language } from '../config/business';
 import { formatLkr, PRICING_NOTICE, PRICING_PLANS, ServiceType } from '../config/pricing';
-import { ComputedTimeSlot, formatTime12h } from '../config/schedule';
+import {
+  ComputedTimeSlot,
+  formatTime12h,
+  getColomboTodayIso,
+  PHYSIOTHERAPY_LOCATION_LABELS,
+  PHYSIOTHERAPY_LOCATIONS,
+  PhysioLocation,
+  SRI_LANKA_TIMEZONE,
+} from '../config/schedule';
 import { DICTIONARIES, getPagePath } from '../i18n';
 
 interface AvailabilityDateEntry {
@@ -25,6 +34,7 @@ interface AvailabilityDateEntry {
 
 interface AvailabilityResponse {
   mode: 'supabase' | 'demo';
+  selectedLocation: PhysioLocation | null;
   dates: AvailabilityDateEntry[];
 }
 
@@ -33,22 +43,22 @@ interface BookingFormProps {
   compact?: boolean;
 }
 
-function getTodayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate()
-  ).padStart(2, '0')}`;
-}
-
 function formatReadableDate(isoDate: string, lang: Language): {
   weekday: string;
   dayMonth: string;
 } {
-  const parsed = new Date(`${isoDate}T00:00:00`);
+  const parsed = new Date(`${isoDate}T12:00:00+05:30`);
   const locale = lang === 'si' ? 'si-LK' : 'en-GB';
   return {
-    weekday: parsed.toLocaleDateString(locale, { weekday: 'short' }),
-    dayMonth: parsed.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+    weekday: parsed.toLocaleDateString(locale, {
+      weekday: 'short',
+      timeZone: SRI_LANKA_TIMEZONE,
+    }),
+    dayMonth: parsed.toLocaleDateString(locale, {
+      day: 'numeric',
+      month: 'short',
+      timeZone: SRI_LANKA_TIMEZONE,
+    }),
   };
 }
 
@@ -74,6 +84,8 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
   const [email, setEmail] = useState('');
   const [preferredLanguage, setPreferredLanguage] = useState<Language>(lang);
   const [locationText, setLocationText] = useState('');
+  const [physioLocation, setPhysioLocation] = useState<PhysioLocation | ''>('');
+  const [physioLandmark, setPhysioLandmark] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [selectedTimeSlot, setSelectedTimeSlot] = useState('');
   const [message, setMessage] = useState('');
@@ -121,22 +133,30 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
     setSubmitError(null);
   };
 
-  // Load physiotherapy availability whenever Physiotherapy is selected (or initially to know demo/supabase mode)
-  const fetchAvailability = async () => {
+  // Load physiotherapy availability scoped to the selected service location
+  const fetchAvailability = async (locOverride?: PhysioLocation | '') => {
+    const activeLoc = locOverride !== undefined ? locOverride : physioLocation;
     setLoadingAvailability(true);
     setAvailabilityError(null);
     try {
-      const res = await fetch('/api/availability');
+      const query =
+        serviceType === 'physiotherapy' && activeLoc
+          ? `?location=${encodeURIComponent(activeLoc)}`
+          : '';
+      const res = await fetch(`/api/availability${query}`);
       if (!res.ok) {
         throw new Error('Failed to load availability');
       }
       const data = (await res.json()) as AvailabilityResponse;
       setAvailability(data);
-      if (serviceType === 'physiotherapy' && data.dates.length > 0) {
+      if (serviceType === 'physiotherapy' && activeLoc && data.dates.length > 0) {
         const firstOpen = data.dates.find((d) => d.hasAvailableSlots) ?? data.dates[0];
         setPreferredDate((prev) =>
           data.dates.some((d) => d.date === prev) ? prev : firstOpen.date
         );
+      } else if (serviceType === 'physiotherapy') {
+        setPreferredDate('');
+        setSelectedTimeSlot('');
       }
     } catch {
       setAvailabilityError(dict.booking.errorGeneric);
@@ -148,7 +168,7 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
   useEffect(() => {
     fetchAvailability();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serviceType]);
+  }, [serviceType, physioLocation]);
 
   const servicePlans = useMemo(
     () => PRICING_PLANS.filter((p) => p.serviceType === serviceType),
@@ -175,8 +195,12 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
     if (!selectedPackage) {
       errors.package = dict.booking.validation.packageRequired;
     }
-    if (locationText.trim().length < 2) {
-      errors.location = dict.booking.validation.locationRequired;
+    if (serviceType === 'property_watch') {
+      if (locationText.trim().length < 2) {
+        errors.location = dict.booking.validation.locationRequired;
+      }
+    } else if (!physioLocation) {
+      errors.physio_location = dict.booking.validation.physioLocationRequired;
     }
     if (!preferredDate) {
       errors.preferred_date = dict.booking.validation.dateRequired;
@@ -199,6 +223,16 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
 
     if (!validateForm()) return;
 
+    const combinedPhysioMessage =
+      serviceType === 'physiotherapy' && physioLandmark.trim()
+        ? [
+            `Address landmark: ${physioLandmark.trim()}`,
+            message.trim(),
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : message.trim();
+
     setIsSubmitting(true);
     try {
       const response = await fetch('/api/inquiries', {
@@ -211,10 +245,11 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
           language: preferredLanguage,
           service_type: serviceType,
           package: selectedPackage,
-          location: locationText.trim(),
+          location:
+            serviceType === 'physiotherapy' ? physioLocation : locationText.trim(),
           preferred_date: preferredDate,
           preferred_time: serviceType === 'physiotherapy' ? selectedTimeSlot : null,
-          message: message.trim() || null,
+          message: combinedPhysioMessage || null,
           consent_accepted: consentAccepted,
         }),
       });
@@ -231,8 +266,8 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
         } else if (data?.error === 'SLOT_UNAVAILABLE') {
           setSubmitError(
             lang === 'si'
-              ? 'තෝරාගත් වේලාව දැන් ලබාගත නොහැක. කරුණාකර වෙනත් විවෘත වේලාවක් තෝරන්න.'
-              : 'This time slot is no longer available. Please choose another available slot.'
+              ? 'තෝරාගත් වේලාව හෝ දිනය මෙම ස්ථානය සඳහා ලබාගත නොහැක. කරුණාකර වෙනත් විවෘත වේලාවක් තෝරන්න.'
+              : 'This date or time slot is unavailable for the selected location. Please choose another available slot.'
           );
           await fetchAvailability();
         } else {
@@ -265,6 +300,7 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
     setPhone('');
     setEmail('');
     setLocationText('');
+    setPhysioLandmark('');
     setSelectedTimeSlot('');
     setMessage('');
     setConsentAccepted(false);
@@ -420,7 +456,7 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
           <input
             id="pw-preferred-date"
             type="date"
-            min={getTodayIso()}
+            min={getColomboTodayIso()}
             value={preferredDate}
             onChange={(e) => setPreferredDate(e.target.value)}
             className="mt-1.5 h-11 w-full rounded-lg border border-[#CFD8D1] bg-white px-3.5 text-sm text-[#14261D] focus:border-[#174D36] focus:outline-none focus:ring-2 focus:ring-[#174D36]/20"
@@ -434,8 +470,8 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-display text-sm font-bold text-[#14261D] flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-[#B87D0A]" aria-hidden="true" />
-                <span>{dict.booking.physioDateHeading}</span>
+                <MapPin className="h-4 w-4 text-[#B87D0A]" aria-hidden="true" />
+                <span>{dict.booking.physioLocationLabel}</span>
               </h4>
               <span className="text-xs font-semibold text-[#7A5103]">
                 {dict.booking.physioDurationBadge}
@@ -446,13 +482,58 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
             </p>
           </div>
 
-          {loadingAvailability ? (
+          {/* Step 3a: Physiotherapy Service Location Selector */}
+          <div>
+            <label htmlFor="physio-location-select" className="sr-only">
+              {dict.booking.physioLocationLabel}
+            </label>
+            <select
+              id="physio-location-select"
+              value={physioLocation}
+              onChange={(e) => {
+                const nextLoc = e.target.value as PhysioLocation | '';
+                setPhysioLocation(nextLoc);
+                setPreferredDate('');
+                setSelectedTimeSlot('');
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  physio_location: '',
+                  preferred_date: '',
+                  preferred_time: '',
+                }));
+              }}
+              className="h-11 w-full rounded-lg border border-[#DEC998] bg-white px-3.5 text-sm font-medium text-[#14261D] focus:border-[#174D36] focus:outline-none focus:ring-2 focus:ring-[#174D36]/20"
+            >
+              <option value="">{dict.booking.physioLocationPlaceholder}</option>
+              {PHYSIOTHERAPY_LOCATIONS.map((loc) => (
+                <option key={loc} value={loc}>
+                  {PHYSIOTHERAPY_LOCATION_LABELS[loc][lang]}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.physio_location && (
+              <p className="mt-1 text-xs font-medium text-red-700">
+                {fieldErrors.physio_location}
+              </p>
+            )}
+          </div>
+
+          {!physioLocation ? (
+            <p className="rounded-lg border border-[#EFE2C2] bg-white/80 px-3.5 py-3 text-xs font-medium text-[#5C4409]">
+              {dict.booking.physioSelectLocationFirst}
+            </p>
+          ) : loadingAvailability ? (
             <p className="text-sm text-[#4E5E55]">{dict.booking.loadingAvailability}</p>
           ) : availabilityError ? (
             <p className="text-sm text-red-700">{availabilityError}</p>
           ) : (
             <>
-              {/* Available Working Dates */}
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#14261D] pt-1">
+                <Calendar className="h-4 w-4 text-[#B87D0A]" aria-hidden="true" />
+                <span>{dict.booking.physioDateHeading}</span>
+              </div>
+
+              {/* Available Working Dates for Selected Location */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {(availability?.dates ?? []).map((dateObj) => {
                   const readable = formatReadableDate(dateObj.date, lang);
@@ -504,8 +585,10 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
                         const isChosen = selectedTimeSlot === slot.startTime;
                         const statusText = slot.available
                           ? dict.booking.slotAvailable
-                          : slot.reason === 'buffer_conflict'
-                          ? dict.booking.slotBufferBlocked
+                          : slot.reason === 'confirmed'
+                          ? dict.booking.slotConfirmed
+                          : slot.reason === 'reserved'
+                          ? dict.booking.slotReserved
                           : dict.booking.slotUnavailable;
 
                         return (
@@ -620,22 +703,38 @@ export function BookingForm({ lang, compact = false }: BookingFormProps) {
         </div>
       </div>
 
-      <div className="mt-4">
-        <label htmlFor="guest-location" className="block text-sm font-semibold text-[#14261D]">
-          {dict.booking.locationLabel} <span className="text-red-700">*</span>
-        </label>
-        <input
-          id="guest-location"
-          type="text"
-          value={locationText}
-          onChange={(e) => setLocationText(e.target.value)}
-          placeholder={dict.booking.locationPlaceholder}
-          className="mt-1.5 h-11 w-full rounded-lg border border-[#CFD8D1] px-3.5 text-sm text-[#14261D] focus:border-[#174D36] focus:outline-none focus:ring-2 focus:ring-[#174D36]/20"
-        />
-        {fieldErrors.location && (
-          <p className="mt-1 text-xs font-medium text-red-700">{fieldErrors.location}</p>
-        )}
-      </div>
+      {serviceType === 'property_watch' ? (
+        <div className="mt-4">
+          <label htmlFor="guest-location" className="block text-sm font-semibold text-[#14261D]">
+            {dict.booking.locationLabel} <span className="text-red-700">*</span>
+          </label>
+          <input
+            id="guest-location"
+            type="text"
+            value={locationText}
+            onChange={(e) => setLocationText(e.target.value)}
+            placeholder={dict.booking.locationPlaceholder}
+            className="mt-1.5 h-11 w-full rounded-lg border border-[#CFD8D1] px-3.5 text-sm text-[#14261D] focus:border-[#174D36] focus:outline-none focus:ring-2 focus:ring-[#174D36]/20"
+          />
+          {fieldErrors.location && (
+            <p className="mt-1 text-xs font-medium text-red-700">{fieldErrors.location}</p>
+          )}
+        </div>
+      ) : (
+        <div className="mt-4">
+          <label htmlFor="guest-physio-landmark" className="block text-sm font-semibold text-[#14261D]">
+            {dict.booking.physioAddressNotesLabel}
+          </label>
+          <input
+            id="guest-physio-landmark"
+            type="text"
+            value={physioLandmark}
+            onChange={(e) => setPhysioLandmark(e.target.value)}
+            placeholder={dict.booking.physioAddressNotesPlaceholder}
+            className="mt-1.5 h-11 w-full rounded-lg border border-[#CFD8D1] px-3.5 text-sm text-[#14261D] focus:border-[#174D36] focus:outline-none focus:ring-2 focus:ring-[#174D36]/20"
+          />
+        </div>
+      )}
 
       <div className="mt-4">
         <label htmlFor="guest-message" className="block text-sm font-semibold text-[#14261D]">

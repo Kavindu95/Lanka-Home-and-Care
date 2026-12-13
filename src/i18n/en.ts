@@ -228,9 +228,9 @@ export const en: TranslationDictionary = {
       'Health updates are shared with overseas or local family members only after obtaining patient consent.',
       'We provide physiotherapy only — not general caregiving, nursing, companion care, spa, or massage services.',
     ],
-    scheduleNoteHeading: 'Initial Schedule & Appointment Requests',
+    scheduleNoteHeading: 'Location-Based Schedule & Appointment Requests',
     scheduleNoteText:
-      'Initial physiotherapy availability operates two working days per week (five hours per working day). Working days and travel buffers are configurable, and every online slot selection is a booking request pending manual confirmation.',
+      'Homagama & Kottawa are served Mon–Fri (6:00 PM – 8:00 PM). Matara, Beliatta, Tangalle & Dikwella are served Saturday (6:00 PM – 10:00 PM) and Sunday (9:00 AM – 4:00 PM), while Hakmana & Weligama are served Sunday (9:00 AM – 4:00 PM). All 60-minute slot selections are requests pending manual confirmation.',
     ctaButton: 'Request Physiotherapy Slot',
   },
   about: {
@@ -358,7 +358,7 @@ export const en: TranslationDictionary = {
         category: 'physiotherapy',
         question: 'When I pick a physiotherapy time slot online, is it instantly confirmed?',
         answer:
-          'No. Selecting a date and 60-minute slot submits an appointment request. Initial physiotherapy availability is 2 working days per week (5 hours per day), and our coordinator manually verifies travel time and clinical availability before confirming.',
+          'No. Selecting a location, date, and 60-minute slot submits an appointment request in Sri Lanka time (Asia/Colombo). Homagama and Kottawa operate weekdays (6:00 PM – 8:00 PM), and southern towns operate on weekends according to each area schedule. Our coordinator manually verifies availability before confirming.',
       },
       {
         category: 'physiotherapy',
@@ -475,18 +475,25 @@ export const en: TranslationDictionary = {
     preferredLangLabel: 'Preferred Communication Language',
     locationLabel: 'Property or Service Location (Matara District)',
     locationPlaceholder: 'Town / area / street landmarks in Matara District',
+    physioLocationLabel: 'Physiotherapy Service Location',
+    physioLocationPlaceholder: 'Select your service location',
+    physioSelectLocationFirst:
+      'Please select a service location above to view matching available dates and 60-minute time slots.',
+    physioAddressNotesLabel: 'Street / Address Landmarks (Optional)',
+    physioAddressNotesPlaceholder: 'e.g., Near railway station or main road landmark',
     preferredDateLabel: 'Preferred Inspection Date',
     physioDateHeading: 'Select Available Physiotherapy Date',
     physioSchedulePolicyNote:
-      'Initial physiotherapy availability is 2 working days per week (5 hours per day). Final operating days and travel buffers are configurable; selecting a slot submits a request pending manual confirmation.',
+      'Schedule by location (Sri Lanka time, Asia/Colombo): Homagama & Kottawa operate Mon–Fri (6:00 PM – 8:00 PM); Matara, Beliatta, Tangalle & Dikwella operate Sat (6:00 PM – 10:00 PM) & Sun (9:00 AM – 4:00 PM); Hakmana & Weligama operate Sun (9:00 AM – 4:00 PM).',
     physioTimeSlotsHeading: 'Select 60-Minute Time Slot',
-    physioDurationBadge: 'Session duration: 60 minutes (+30 min travel & prep buffer)',
+    physioDurationBadge: 'Session duration: 60 minutes (Asia/Colombo)',
     physioPendingConfirmationNote:
-      'Note: Submitted physiotherapy slots are requests, not guaranteed appointments, until manually confirmed by our coordinator.',
+      'Note: Submitted physiotherapy slots are requests (Pending status), not confirmed appointments, until manually verified by our coordinator.',
     noSlotsForDate: 'No available physiotherapy slots remain for this date. Please pick another highlighted date.',
     slotAvailable: 'Available',
     slotUnavailable: 'Unavailable',
-    slotBufferBlocked: 'Unavailable (travel buffer)',
+    slotConfirmed: 'Unavailable (confirmed)',
+    slotReserved: 'Unavailable (reserved)',
     messageLabel: 'Additional Instructions or Notes',
     messagePlaceholderProperty:
       'Share key-holding contact details, specific areas to inspect, or overseas time zone preferences...',
@@ -501,6 +508,7 @@ export const en: TranslationDictionary = {
       phoneInvalid: 'Please enter a valid phone number (at least 7 digits).',
       emailInvalid: 'Please enter a valid email address or leave it blank.',
       locationRequired: 'Please enter the property or service location in Matara District.',
+      physioLocationRequired: 'Please select a physiotherapy service location.',
       dateRequired: 'Please select a preferred date.',
       slotRequired: 'Please select an available 60-minute physiotherapy time slot.',
       consentRequired: 'Please accept the consent and terms confirmation to continue.',

@@ -5,9 +5,15 @@ import { PRICING_PLANS, ServiceType } from '../src/config/pricing';
 import {
   AvailabilityWindow,
   BookedInterval,
+  buildLocationAvailabilityWindows,
   computeSlotsForWindow,
+  getColomboTodayIso,
+  getScheduleWindowForLocationAndDate,
   minutesToTime,
+  normalizePhysioLocation,
+  PHYSIOTHERAPY_LOCATIONS,
   PHYSIOTHERAPY_SCHEDULE_POLICY,
+  PhysioLocation,
   timeToMinutes,
 } from '../src/config/schedule';
 import { demoStore } from './demoStore';
@@ -28,12 +34,8 @@ function isValidIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function isNotPastDate(isoDate: string): boolean {
-  const today = new Date();
-  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
-    today.getDate()
-  ).padStart(2, '0')}`;
-  return isoDate >= todayIso;
+function isNotPastColomboDate(isoDate: string): boolean {
+  return isoDate >= getColomboTodayIso();
 }
 
 function normalizePhone(raw: string): string {
@@ -49,34 +51,38 @@ function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
 }
 
-async function loadAvailabilityData(): Promise<{
+async function loadLocationAvailabilityData(location: PhysioLocation): Promise<{
   mode: 'supabase' | 'demo';
   windows: AvailabilityWindow[];
   appointments: BookedInterval[];
 }> {
   const supabase = getSupabaseServerClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const todayColombo = getColomboTodayIso();
+  const baseWindows = buildLocationAvailabilityWindows(
+    location,
+    todayColombo,
+    PHYSIOTHERAPY_SCHEDULE_POLICY.lookaheadDays
+  );
 
   if (!supabase) {
     return {
       mode: 'demo',
-      windows: demoStore.windows,
+      windows: baseWindows,
       appointments: demoStore.appointments,
     };
   }
 
-  const [{ data: windowsData, error: winError }, { data: apptData, error: apptError }] =
+  const [{ data: overrideRows, error: winError }, { data: apptData, error: apptError }] =
     await Promise.all([
       supabase
         .from('availability')
         .select('id, available_date, start_time, end_time, is_available')
-        .gte('available_date', today)
-        .eq('is_available', true)
+        .gte('available_date', todayColombo)
         .order('available_date', { ascending: true }),
       supabase
         .from('appointments')
         .select('appointment_date, start_time, end_time, status')
-        .gte('appointment_date', today)
+        .gte('appointment_date', todayColombo)
         .neq('status', 'cancelled'),
     ]);
 
@@ -84,9 +90,34 @@ async function loadAvailabilityData(): Promise<{
     throw new Error('Failed to load physiotherapy schedule from database.');
   }
 
+  const overrides = (overrideRows ?? []) as AvailabilityWindow[];
+  const windows = baseWindows
+    .map((win) => {
+      const override = overrides.find((o) => o.available_date === win.available_date);
+      if (!override) return win;
+      if (!override.is_available) return null;
+
+      // Keep any custom DB bounds within the location's rule window
+      const ruleStart = timeToMinutes(win.start_time);
+      const ruleEnd = timeToMinutes(win.end_time);
+      const customStart = Math.max(ruleStart, timeToMinutes(override.start_time));
+      const customEnd = Math.min(ruleEnd, timeToMinutes(override.end_time));
+      if (customEnd - customStart < PHYSIOTHERAPY_SCHEDULE_POLICY.sessionDurationMinutes) {
+        return null;
+      }
+
+      return {
+        ...win,
+        id: override.id,
+        start_time: minutesToTime(customStart),
+        end_time: minutesToTime(customEnd),
+      };
+    })
+    .filter((w): w is AvailabilityWindow => w !== null);
+
   return {
     mode: 'supabase',
-    windows: (windowsData ?? []) as AvailabilityWindow[],
+    windows,
     appointments: (apptData ?? []) as BookedInterval[],
   };
 }
@@ -107,28 +138,63 @@ export function handleMediaStatus(_req: Request, res: Response) {
   res.json({ available });
 }
 
-export async function handleAvailability(_req: Request, res: Response) {
+export async function handleAvailability(req: Request, res: Response) {
   try {
-    const { mode, windows, appointments } = await loadAvailabilityData();
-    const dates = windows.map((win) => {
-      const slots = computeSlotsForWindow(win, appointments, PHYSIOTHERAPY_SCHEDULE_POLICY);
-      return {
-        id: win.id,
-        date: win.available_date,
-        windowStart: win.start_time.slice(0, 5),
-        windowEnd: win.end_time.slice(0, 5),
-        slots,
-        hasAvailableSlots: slots.some((s) => s.available),
-      };
-    });
+    const rawLocation = typeof req.query.location === 'string' ? req.query.location.trim() : '';
 
-    res.json({
+    if (!rawLocation) {
+      return res.json({
+        mode: isSupabaseConfigured() ? 'supabase' : 'demo',
+        policy: PHYSIOTHERAPY_SCHEDULE_POLICY,
+        locations: PHYSIOTHERAPY_LOCATIONS,
+        selectedLocation: null,
+        dates: [],
+      });
+    }
+
+    const location = normalizePhysioLocation(rawLocation);
+    if (!location) {
+      return res.status(400).json({
+        error: 'INVALID_LOCATION',
+        message: 'Unsupported physiotherapy service location.',
+      });
+    }
+
+    const { mode, windows, appointments } = await loadLocationAvailabilityData(location);
+    const now = new Date();
+
+    const dates = windows
+      .map((win) => {
+        const slots = computeSlotsForWindow(
+          win,
+          appointments,
+          PHYSIOTHERAPY_SCHEDULE_POLICY,
+          now
+        );
+        // Hide today's date if every slot is already in the past
+        const nonPastSlots = slots.filter((s) => s.reason !== 'past_time');
+        if (nonPastSlots.length === 0) return null;
+
+        return {
+          id: win.id,
+          date: win.available_date,
+          windowStart: win.start_time.slice(0, 5),
+          windowEnd: win.end_time.slice(0, 5),
+          slots,
+          hasAvailableSlots: slots.some((s) => s.available),
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+    return res.json({
       mode,
       policy: PHYSIOTHERAPY_SCHEDULE_POLICY,
+      locations: PHYSIOTHERAPY_LOCATIONS,
+      selectedLocation: location,
       dates,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       error: 'AVAILABILITY_ERROR',
       message: error instanceof Error ? error.message : 'Unable to fetch availability.',
     });
@@ -147,7 +213,7 @@ export async function handleCreateInquiry(req: Request, res: Response) {
         ? body.service_type
         : null;
     const packageId = typeof body.package === 'string' ? body.package.trim() : '';
-    const location = typeof body.location === 'string' ? body.location.trim() : '';
+    let location = typeof body.location === 'string' ? body.location.trim() : '';
     const preferredDate = typeof body.preferred_date === 'string' ? body.preferred_date.trim() : '';
     const preferredTime =
       typeof body.preferred_time === 'string' ? body.preferred_time.trim().slice(0, 5) : '';
@@ -175,7 +241,7 @@ export async function handleCreateInquiry(req: Request, res: Response) {
     if (location.length < 2 || location.length > 200) {
       return res.status(400).json({ error: 'VALIDATION_ERROR', field: 'location' });
     }
-    if (!isValidIsoDate(preferredDate) || !isNotPastDate(preferredDate)) {
+    if (!isValidIsoDate(preferredDate) || !isNotPastColomboDate(preferredDate)) {
       return res.status(400).json({ error: 'VALIDATION_ERROR', field: 'preferred_date' });
     }
     if (!consentAccepted) {
@@ -187,11 +253,29 @@ export async function handleCreateInquiry(req: Request, res: Response) {
       serviceType === 'physiotherapy' ? preferredTime : null;
 
     if (serviceType === 'physiotherapy') {
+      const physioLoc = normalizePhysioLocation(location);
+      if (!physioLoc) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          field: 'location',
+          message: 'Please select a valid physiotherapy service location.',
+        });
+      }
+      location = physioLoc;
+
       if (!/^\d{2}:\d{2}$/.test(preferredTime)) {
         return res.status(400).json({ error: 'VALIDATION_ERROR', field: 'preferred_time' });
       }
 
-      const { windows, appointments } = await loadAvailabilityData();
+      const ruleWindow = getScheduleWindowForLocationAndDate(physioLoc, preferredDate);
+      if (!ruleWindow) {
+        return res.status(409).json({
+          error: 'SLOT_UNAVAILABLE',
+          message: `Selected date (${preferredDate}) is not available for ${physioLoc}.`,
+        });
+      }
+
+      const { windows, appointments } = await loadLocationAvailabilityData(physioLoc);
       const targetWindow = windows.find(
         (w) => w.available_date === preferredDate && w.is_available
       );
@@ -205,13 +289,15 @@ export async function handleCreateInquiry(req: Request, res: Response) {
       const slots = computeSlotsForWindow(
         targetWindow,
         appointments,
-        PHYSIOTHERAPY_SCHEDULE_POLICY
+        PHYSIOTHERAPY_SCHEDULE_POLICY,
+        new Date()
       );
       const matchingSlot = slots.find((s) => s.startTime === preferredTime && s.available);
       if (!matchingSlot) {
         return res.status(409).json({
           error: 'SLOT_UNAVAILABLE',
-          message: 'Selected physiotherapy time slot is unavailable or conflicts with another visit.',
+          message:
+            'Selected physiotherapy time slot is unavailable or overlaps an existing appointment.',
         });
       }
 
@@ -288,15 +374,19 @@ export async function handleCreateInquiry(req: Request, res: Response) {
 
     const { data: existingDup } = await supabase
       .from('inquiries')
-      .select('id')
+      .select('id, preferred_time')
       .eq('phone', phone)
       .eq('service_type', serviceType)
       .eq('preferred_date', preferredDate)
       .neq('status', 'cancelled')
-      .limit(5);
+      .limit(10);
 
-    const hasExactDup = (existingDup ?? []).some(() => true);
-    if (hasExactDup && serviceType === 'property_watch') {
+    const hasExactDup = (existingDup ?? []).some((row) =>
+      serviceType === 'property_watch'
+        ? true
+        : (row.preferred_time ?? '').slice(0, 5) === normalizedPreferredTime
+    );
+    if (hasExactDup) {
       return res.status(409).json({
         error: 'DUPLICATE_SUBMISSION',
         message: 'A matching inquiry already exists for this phone number and date.',

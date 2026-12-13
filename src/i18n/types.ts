@@ -202,6 +202,11 @@ export interface TranslationDictionary {
     preferredLangLabel: string;
     locationLabel: string;
     locationPlaceholder: string;
+    physioLocationLabel: string;
+    physioLocationPlaceholder: string;
+    physioSelectLocationFirst: string;
+    physioAddressNotesLabel: string;
+    physioAddressNotesPlaceholder: string;
     preferredDateLabel: string;
     physioDateHeading: string;
     physioSchedulePolicyNote: string;
@@ -211,7 +216,8 @@ export interface TranslationDictionary {
     noSlotsForDate: string;
     slotAvailable: string;
     slotUnavailable: string;
-    slotBufferBlocked: string;
+    slotConfirmed: string;
+    slotReserved: string;
     messageLabel: string;
     messagePlaceholderProperty: string;
     messagePlaceholderPhysio: string;
@@ -223,6 +229,7 @@ export interface TranslationDictionary {
       phoneInvalid: string;
       emailInvalid: string;
       locationRequired: string;
+      physioLocationRequired: string;
       dateRequired: string;
       slotRequired: string;
       consentRequired: string;
