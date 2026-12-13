@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { createApiRouter } from './server/apiRouter';
+import { createApiRouter } from './server/apiRouter.js';
 
 const PORT = 3000;
 const ROOT_DIR = process.cwd();

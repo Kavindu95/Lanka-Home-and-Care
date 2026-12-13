@@ -4,7 +4,7 @@ import {
   getColomboDayOfWeek,
   getColomboTodayIso,
   PHYSIOTHERAPY_SCHEDULE_POLICY,
-} from '../src/config/schedule';
+} from '../src/config/schedule.js';
 
 export interface DemoInquiryRecord {
   id: string;

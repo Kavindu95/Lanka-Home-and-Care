@@ -82,5 +82,8 @@ revoke all on public.inquiries from anon;
 revoke all on public.appointments from anon;
 revoke all on public.availability from anon;
 
+-- Ensure server-side service_role retains full access when RLS is enabled
+grant all on public.inquiries, public.appointments, public.availability to service_role;
+
 -- Future-ready blueprint notes (not exposed publicly):
 -- Future tables for admin dashboard: customers, subscriptions, inspection_reports, clinical_notes, revenue_ledger.
