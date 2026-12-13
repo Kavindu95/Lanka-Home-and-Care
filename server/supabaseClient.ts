@@ -22,7 +22,11 @@ function getRawSupabaseUrl(): string {
 }
 
 function getRawServiceRoleKey(): string {
-  return (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+  ).trim();
 }
 
 function isValidHttpUrl(value: string): boolean {

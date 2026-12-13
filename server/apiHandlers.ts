@@ -210,7 +210,7 @@ async function loadLocationAvailabilityData(location: PhysioLocation): Promise<{
     await Promise.all([
       supabase
         .from('availability')
-        .select('id, available_date, start_time, end_time, is_available')
+        .select('id, available_date, location, start_time, end_time, is_available')
         .gte('available_date', todayColombo)
         .order('available_date', { ascending: true }),
       supabase
@@ -229,10 +229,13 @@ async function loadLocationAvailabilityData(location: PhysioLocation): Promise<{
     throw buildSupabaseError('appointments', apptError);
   }
 
-  const overrides = (overrideRows ?? []) as AvailabilityWindow[];
+  type OverrideRow = AvailabilityWindow & { location?: string | null };
+  const overrides = (overrideRows ?? []) as OverrideRow[];
   const windows = baseWindows
     .map((win) => {
-      const override = overrides.find((o) => o.available_date === win.available_date);
+      const override =
+        overrides.find((o) => o.available_date === win.available_date && o.location === location) ??
+        overrides.find((o) => o.available_date === win.available_date && !o.location);
       if (!override) return win;
       if (!override.is_available) return null;
 
