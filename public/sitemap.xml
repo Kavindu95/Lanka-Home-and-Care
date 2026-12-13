@@ -12,4 +12,136 @@
     <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si" />
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/about" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/about" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/about" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/about" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/services</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/services" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/services" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/services</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/services" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/services" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/property-watch</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/property-watch" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/property-watch" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/property-watch</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/property-watch" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/property-watch" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/physiotherapy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/physiotherapy" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/physiotherapy" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/physiotherapy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/physiotherapy" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/physiotherapy" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/pricing</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/pricing" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/pricing" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/pricing</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/pricing" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/pricing" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/how-it-works</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/how-it-works" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/how-it-works" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/how-it-works</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/how-it-works" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/how-it-works" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/faqs</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/faqs" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/faqs" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/faqs</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/faqs" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/faqs" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/contact" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/contact" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/contact" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/contact" />
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/privacy" />
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/privacy" />
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/terms" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/terms" />
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/terms" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/terms" />
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/en/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/book" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/book" />
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://lankahomeandcare.com/si/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lankahomeandcare.com/en/book" />
+    <xhtml:link rel="alternate" hreflang="si" href="https://lankahomeandcare.com/si/book" />
+    <priority>0.9</priority>
+  </url>
 </urlset>
